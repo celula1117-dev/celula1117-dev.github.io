@@ -860,24 +860,28 @@
     }
   }
 
+  function updateActiveToc() {
+    const headings = Array.from(mainEl.querySelectorAll('.prose h2[id]'));
+    if (!headings.length) return;
+    const offset = 140;
+    let activeId = headings[0].id;
+    for (const h of headings) {
+      if (h.getBoundingClientRect().top <= offset) {
+        activeId = h.id;
+      }
+    }
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 40) {
+      activeId = headings[headings.length - 1].id;
+    }
+    mainEl.querySelectorAll('[data-toc-target]').forEach((a) => {
+      a.classList.toggle('is-active', a.dataset.tocTarget === activeId);
+    });
+  }
+
   function setupTocObserver() {
     if (tocObserver) tocObserver.disconnect();
-    const headings = mainEl.querySelectorAll('.prose h2[id]');
-    if (!headings.length || !('IntersectionObserver' in window)) return;
-
-    tocObserver = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.find((e) => e.isIntersecting);
-        if (!visible) return;
-        const id = visible.target.id;
-        mainEl.querySelectorAll('[data-toc-target]').forEach((a) => {
-          a.classList.toggle('is-active', a.dataset.tocTarget === id);
-        });
-      },
-      { rootMargin: '-80px 0px -65% 0px', threshold: 0 },
-    );
-
-    headings.forEach((h) => tocObserver.observe(h));
+    tocObserver = null;
+    updateActiveToc();
   }
 
   function updateReadingProgress() {
@@ -890,6 +894,7 @@
     const scrolled = Math.max(0, window.scrollY - article.offsetTop + 60);
     const pct = Math.min(100, Math.round((scrolled / total) * 100));
     progressEl.style.width = `${pct}%`;
+    updateActiveToc();
   }
 
   /* ------------------------------------------------------------------------
